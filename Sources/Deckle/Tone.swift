@@ -10,12 +10,13 @@ struct Tone: Equatable {
 
     init(sheet: RGB, ink: RGB) { self.sheet = sheet; self.ink = ink }
 
-    init(paper: Paper, warmth: Double, dim: Double) {
-        let warm = RGB(1, 1 - 0.16 * warmth, 1 - 0.5 * warmth)
-        // Never below 30%, so no setting can black the screen out.
-        let light = 1 - 0.7 * min(1, max(0, dim))
-        sheet = paper.sheet * warm * light
-        ink = paper.ink * warm * light
+    init(paper: Paper, warmth: Double) {
+        // Warmth is the only source of tint: at 0 the page is plain grey-white.
+        // The first half brings in the paper's own colour, the rest goes amber.
+        let tint = min(1, max(0, warmth * 2)), amber = min(1, max(0, warmth * 2 - 1))
+        let warm = RGB(1, 1 - 0.16 * amber, 1 - 0.5 * amber)
+        sheet = paper.sheet.grey.mixed(paper.sheet, tint) * warm
+        ink = paper.ink.grey.mixed(paper.ink, tint) * warm
     }
 
     func mixed(_ other: Tone, _ t: Double) -> Tone {

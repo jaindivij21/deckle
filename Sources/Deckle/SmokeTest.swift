@@ -44,8 +44,8 @@ enum SmokeTest {
               Engine.strength(config, at: at(23, 10), calendar: calendar) == 0
               && Engine.strength(config, at: at(23, 15), calendar: calendar) == 1)
 
-        let partial = try? JSONDecoder().decode(Config.self, from: Data(#"{"dim": 9, "paper": "laid"}"#.utf8))
-        check("old or odd settings load", partial?.dim == 1 && partial?.paper == .laid && partial?.warmth == Config().warmth)
+        let partial = try? JSONDecoder().decode(Config.self, from: Data(#"{"mute": 9, "dim": 0.9, "paper": "laid"}"#.utf8))
+        check("old or odd settings load", partial?.mute == 1 && partial?.paper == .laid && partial?.warmth == Config().warmth)
         let older = try? JSONDecoder().decode(
             Config.self, from: Data(#"{"schedule": {"start": 1260, "end": 9999}}"#.utf8))
         check("a partial schedule keeps what it has", older?.schedule.start == 1260 && older?.schedule.end == 420)
@@ -60,8 +60,13 @@ enum SmokeTest {
         let trip = try? JSONDecoder().decode(Config.self, from: JSONEncoder().encode(config))
         check("settings round trip", trip == config)
 
+        var cold = Config(); cold.warmth = 0
+        check("warmth at 0 stays at 0 all night", cold.warmth(atDepth: 1) == 0)
         for paper in Paper.allCases {
-            let darkest = Tone(paper: paper, warmth: 1, dim: 1)
+            let plain = Tone(paper: paper, warmth: 0)
+            check("\(paper.title): no tint at 0% warmth",
+                  plain.sheet.r == plain.sheet.b && plain.sheet.r == plain.sheet.g && plain.ink.r == plain.ink.b)
+            let darkest = Tone(paper: paper, warmth: 1)
             check("\(paper.title): readable at the extremes",
                   darkest.sheet.r > 0.2 && darkest.sheet.r > darkest.ink.r * 3)
             let f = Grain.field(paper), n = Grain.size
@@ -75,7 +80,7 @@ enum SmokeTest {
             CGGetDisplayTransferByTable(id, 1024, &r, &g, &b, &c)
             return b[max(0, Int(c) - 1)]
         }
-        let before = white(), tones = ToneEngine(), book = Tone(paper: .book, warmth: 0.2, dim: 0.1)
+        let before = white(), tones = ToneEngine(), book = Tone(paper: .book, warmth: 0.2)
         tones.apply(book)
         check("display takes the paper tone", abs(white() - Float(book.sheet.b) * before) < 0.02)
         CGDisplayRestoreColorSyncSettings()
@@ -133,7 +138,7 @@ enum Snapshot {
         under.level = .screenSaver
         under.contentView = NSHostingView(rootView: SamplePage())
         under.orderFrontRegardless()
-        for paper in Paper.allCases {
+        for (paper, warmth) in Paper.allCases.map({ ($0, Config().warmth) }) + [(.book, 0), (.book, 0.5), (.book, 1)] {
             let page = PageView(size: size, scale: scale)
             let over = NSPanel(contentRect: under.frame, styleMask: [.borderless, .nonactivatingPanel],
                                backing: .buffered, defer: false)
@@ -149,7 +154,8 @@ enum Snapshot {
             let rect = CGRect(origin: CGPoint(x: origin.x, y: top), size: size)
             // Only our two windows: the overlay, and what is below it inside `rect`.
             let shot = capture(rect, 4 | 8, UInt32(over.windowNumber), 0)?.takeRetainedValue()
-            save(shot.flatMap { toned($0, Tone(paper: paper, warmth: 0.2, dim: 0.15)) }, "page-\(paper.rawValue)")
+            save(shot.flatMap { toned($0, Tone(paper: paper, warmth: warmth)) },
+                 "page-\(paper.rawValue)-\(Int(warmth * 100))")
             over.orderOut(nil)
         }
     }

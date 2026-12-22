@@ -30,8 +30,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             switch action {
             case .toggle:   engine.toggle()
             case .ruler:    store.config.ruler.toggle()
-            case .dimmer:   engine.nudgeDim(0.08)
-            case .brighter: engine.nudgeDim(-0.08)
             }
         }
     }

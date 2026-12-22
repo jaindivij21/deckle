@@ -10,9 +10,12 @@ Native Swift, no dependencies, no account, no network, no permissions to grant.
 - **Six papers**: Book, Washi, Laid, Cotton, Newsprint and E-ink. Each has its
   own sheet colour, ink colour and texture. E-ink also removes all colour.
 - **Schedule**: eases in after the start time and out before the end time. It
-  can get slightly warmer and dimmer over the first three hours.
-- **Texture, warmth, dimming, mute colour**: four sliders. Dimming goes below
-  the lowest brightness key. Texture strength is remembered for each paper.
+  can get slightly warmer over the first three hours.
+- **Texture, warmth, mute colour**: three sliders. At 0% warmth every paper is
+  neutral, so Night Shift alone sets the tint. Texture strength is remembered
+  for each paper.
+- **No dimming slider**: the brightness keys lower the backlight, which keeps
+  the contrast that a software dimmer would lose.
 - **Lamp**: the edges of the screen fall into shadow.
 - **Ruler**: only the lines around the pointer stay lit. Works by day too.
 - **15 min off**, and **pause in chosen apps**, for when colour has to be right.
@@ -21,7 +24,6 @@ Native Swift, no dependencies, no account, no network, no permissions to grant.
 | --- | --- |
 | ⌃⌥P | Paper on or off |
 | ⌃⌥R | Reading ruler |
-| ⌃⌥− / ⌃⌥= | Dimmer / brighter |
 
 A manual on or off lasts until the end of the night, then the schedule takes
 over again.

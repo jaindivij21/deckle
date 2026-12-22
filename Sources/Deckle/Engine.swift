@@ -107,11 +107,6 @@ final class Engine: ObservableObject {
         refresh(over: 0.6)
     }
 
-    func nudgeDim(_ amount: Double) {
-        store.config.dim = min(1, max(0, store.config.dim + amount))
-        preview()
-    }
-
     func preview() {
         guard !isOn else { return }
         previewUntil = Date().addingTimeInterval(4)
@@ -177,13 +172,10 @@ final class Engine: ObservableObject {
         if let until = previewUntil, date < until { strength = 1 }
         if blocker != nil { strength = 0 }
 
-        let depth = config.deepen && on ? config.schedule.depth(at: date) : 0
+        let depth = on ? config.schedule.depth(at: date) : 0
         var next = Frame()
         next.tone = Tone.neutral.mixed(
-            Tone(paper: config.paper,
-                 warmth: min(1, config.warmth + 0.2 * depth),
-                 dim: min(1, config.dim + 0.15 * depth)),
-            strength)
+            Tone(paper: config.paper, warmth: config.warmth(atDepth: depth)), strength)
         next.surface = Surface(
             paper: config.paper,
             grain: config.grain * strength,

@@ -117,7 +117,7 @@ final class PageView: NSView {
         wantsLayer = true
         root.masksToBounds = true
 
-        // Repeated tiles share one bitmap, so this is 4 MB, not a full screen.
+        // Repeated tiles share one bitmap, so this is 1 MB, not a full screen.
         let side = CGFloat(Grain.size) / scale
         for x in stride(from: 0, to: size.width, by: side) {
             for y in stride(from: 0, to: size.height, by: side) {
@@ -133,7 +133,7 @@ final class PageView: NSView {
         lamp.frame = bounds
         lamp.startPoint = CGPoint(x: 0.5, y: 0.58)
         lamp.endPoint = CGPoint(x: 1.2, y: 1.45)
-        let shade = [0, 0, 0.22, 0.6, 0.85].map { CGColor(red: 0.05, green: 0.025, blue: 0, alpha: $0) }
+        let shade = [0, 0, 0.22, 0.6, 0.85].map { CGColor(gray: 0, alpha: $0) }
         lamp.colors = shade
         lamp.locations = [0, 0.3, 0.58, 0.85, 1]
 

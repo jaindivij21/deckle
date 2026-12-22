@@ -21,7 +21,7 @@ struct SettingsView: View {
                     }
                     Toggle(isOn: $store.config.deepen) {
                         Text("Deepen through the night")
-                        Text("Gets a little warmer and dimmer over the first three hours.")
+                        Text("Raises your warmth by up to half over the first three hours.")
                     }
                 }
             }

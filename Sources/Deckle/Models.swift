@@ -12,6 +12,12 @@ struct RGB: Equatable {
     static func * (a: RGB, b: RGB) -> RGB { RGB(a.r * b.r, a.g * b.g, a.b * b.b) }
     static func * (a: RGB, k: Double) -> RGB { RGB(a.r * k, a.g * k, a.b * k) }
 
+    /// The same lightness with no hue.
+    var grey: RGB {
+        let y = 0.2126 * r + 0.7152 * g + 0.0722 * b
+        return RGB(y, y, y)
+    }
+
     func mixed(_ other: RGB, _ t: Double) -> RGB {
         RGB(r + (other.r - r) * t, g + (other.g - g) * t, b + (other.b - b) * t)
     }
@@ -64,12 +70,12 @@ enum Paper: String, Codable, CaseIterable, Identifiable {
     /// lift is most of what stops text from glaring at night.
     var ink: RGB {
         switch self {
-        case .book:      return RGB(hex: 0x2A241C)
-        case .washi:     return RGB(hex: 0x282622)
-        case .laid:      return RGB(hex: 0x2B2219)
-        case .cotton:    return RGB(hex: 0x242322)
-        case .newsprint: return RGB(hex: 0x34322D)
-        case .eink:      return RGB(hex: 0x393936)
+        case .book:      return RGB(hex: 0x1C1712)
+        case .washi:     return RGB(hex: 0x1A1816)
+        case .laid:      return RGB(hex: 0x1D1711)
+        case .cotton:    return RGB(hex: 0x181716)
+        case .newsprint: return RGB(hex: 0x262421)
+        case .eink:      return RGB(hex: 0x2B2B29)
         }
     }
 
@@ -93,8 +99,7 @@ struct Config: Codable, Equatable {
     var grains: [String: Double] = [:]
     // All 0...1.
     /// Low on purpose: Night Shift is usually already warming the screen.
-    var warmth = 0.2
-    var dim = 0.15
+    var warmth = 0.1
     var mute = 0.3
     var lamp = false
     var lampStrength = 0.5
@@ -102,7 +107,7 @@ struct Config: Codable, Equatable {
     var rulerHeight = 170.0
 
     var schedule = NightSchedule()
-    /// Get slightly warmer and dimmer over the first three hours.
+    /// Get slightly warmer over the first three hours.
     var deepen = true
     var pausedApps: [String] = []
     var override: Override?
@@ -117,6 +122,12 @@ struct Config: Codable, Equatable {
     /// E-ink has no colour to begin with.
     var effectiveMute: Double { paper.isGreyscale ? 1 : mute }
 
+    /// Warmth `depth` of the way into the night. It scales what you chose, so
+    /// 0 stays at 0 all night.
+    func warmth(atDepth depth: Double) -> Double {
+        deepen ? min(1, warmth * (1 + 0.5 * depth)) : warmth
+    }
+
     init() {}
 
     /// Every field is optional on disk, so adding one never resets the rest.
@@ -130,7 +141,6 @@ struct Config: Codable, Equatable {
         paper = get(.paper, d.paper)
         grains = get(.grains, d.grains).mapValues { min(1, max(0, $0)) }
         warmth = unit(.warmth, d.warmth)
-        dim = unit(.dim, d.dim)
         mute = unit(.mute, d.mute)
         lamp = get(.lamp, d.lamp)
         lampStrength = unit(.lampStrength, d.lampStrength)

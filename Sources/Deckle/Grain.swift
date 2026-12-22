@@ -3,9 +3,8 @@ import Foundation
 
 /// Draws each paper's texture once, as a seamless tile.
 ///
-/// The tile is neutral: it holds as much light speckle as dark, so it adds
-/// tooth without tinting. Dark specks show on the page, light ones break up
-/// solid ink, the way toner sits on real stock.
+/// The tile is mid grey with as much light speckle as dark, so it adds tooth
+/// without tinting.
 enum Grain {
     static let size = 1024
     private static let lock = NSLock()
@@ -114,19 +113,13 @@ enum Grain {
     }
 
     private static func image(from field: [Float]) -> CGImage {
-        var pixels = [UInt8](repeating: 0, count: field.count * 4)
-        for (i, v) in field.enumerated() {
-            let alpha = UInt8(min(1, abs(v) / 2.5) * 255)
-            let light = v > 0 ? alpha : 0
-            pixels[i * 4] = light
-            pixels[i * 4 + 1] = light
-            pixels[i * 4 + 2] = light
-            pixels[i * 4 + 3] = alpha
-        }
+        // Opaque grey, faded by the layer: the same speckle then shows equally
+        // on a white page and on solid ink.
+        let pixels = field.map { UInt8(max(0, min(1, 0.5 + $0 / 5)) * 255) }
         return CGImage(
-            width: size, height: size, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: size * 4,
-            space: CGColorSpace(name: CGColorSpace.sRGB)!,
-            bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
+            width: size, height: size, bitsPerComponent: 8, bitsPerPixel: 8, bytesPerRow: size,
+            space: CGColorSpace(name: CGColorSpace.genericGrayGamma2_2)!,
+            bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.none.rawValue),
             provider: CGDataProvider(data: Data(pixels) as CFData)!,
             decode: nil, shouldInterpolate: false, intent: .defaultIntent)!
     }
