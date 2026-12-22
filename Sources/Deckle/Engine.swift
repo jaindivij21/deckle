@@ -177,7 +177,8 @@ final class Engine: ObservableObject {
         next.surface = Surface(
             paper: config.paper,
             grain: config.grain * strength,
-            mute: config.effectiveMute * strength,
+            saturation: Surface.saturation(
+                mute: config.mute * strength, tone: next.tone, grain: config.grain * strength),
             lamp: config.lamp ? config.lampStrength * strength : 0,
             // The ruler is its own tool: it works by day too.
             ruler: config.ruler && blocker == nil ? 1 : 0,
@@ -213,7 +214,7 @@ final class Engine: ObservableObject {
             let a = from.surface, b = target.surface
             shown = Frame(
                 tone: from.tone.mixed(target.tone, t),
-                surface: Surface(paper: b.paper, grain: mix(a.grain, b.grain), mute: mix(a.mute, b.mute),
+                surface: Surface(paper: b.paper, grain: mix(a.grain, b.grain), saturation: mix(a.saturation, b.saturation),
                                  lamp: mix(a.lamp, b.lamp), ruler: mix(a.ruler, b.ruler),
                                  rulerHeight: mix(a.rulerHeight, b.rulerHeight)))
         }

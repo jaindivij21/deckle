@@ -86,9 +86,7 @@ struct PanelView: View {
     private var sliders: some View {
         VStack(spacing: 10) {
             LevelRow(title: "Texture", symbol: "circle.dotted", value: $store.config.grain)
-            LevelRow(title: "Mute colour", symbol: "drop.halffull",
-                     value: store.config.paper.isGreyscale ? .constant(1) : $store.config.mute)
-                .disabled(store.config.paper.isGreyscale)
+            LevelRow(title: "Mute colour", symbol: "drop.halffull", value: $store.config.mute)
         }
     }
 

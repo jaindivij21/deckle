@@ -27,7 +27,7 @@ enum Paper: String, Codable, CaseIterable, Identifiable {
         case .laid:      return "Ribbed letter paper"
         case .cotton:    return "Cold-pressed, toothy"
         case .newsprint: return "Grey, coarse and flecked"
-        case .eink:      return "Flat grey, no colour"
+        case .eink:      return "Flat grey, colour drained"
         }
     }
 
@@ -48,14 +48,15 @@ enum Paper: String, Codable, CaseIterable, Identifiable {
     /// is most of what stops text from glaring at night.
     var ink: Double {
         switch self {
-        case .book, .laid, .cotton: return 0.09
-        case .washi:                return 0.095
-        case .newsprint:            return 0.14
-        case .eink:                 return 0.168
+        case .book, .laid, .cotton: return 0.05
+        case .washi:                return 0.05
+        case .newsprint:            return 0.08
+        case .eink:                 return 0.10
         }
     }
 
-    var isGreyscale: Bool { self == .eink }
+    /// How much colour to drain until you say otherwise.
+    var defaultMute: Double { self == .eink ? 1 : 0 }
 }
 
 // MARK: - Configuration
@@ -73,8 +74,8 @@ struct Config: Codable, Equatable {
     var paper: Paper = .book
     /// How strong each paper's texture is, remembered separately. 0...1.
     var grains: [String: Double] = [:]
-    /// 0...1.
-    var mute = 0.3
+    /// How much colour each paper drains, remembered separately. 0...1.
+    var mutes: [String: Double] = [:]
     var lamp = false
     var lampStrength = 0.5
     var ruler = false
@@ -91,8 +92,10 @@ struct Config: Codable, Equatable {
         set { grains[paper.rawValue] = newValue }
     }
 
-    /// E-ink has no colour to begin with.
-    var effectiveMute: Double { paper.isGreyscale ? 1 : mute }
+    var mute: Double {
+        get { mutes[paper.rawValue] ?? paper.defaultMute }
+        set { mutes[paper.rawValue] = newValue }
+    }
 
     init() {}
 
@@ -106,7 +109,7 @@ struct Config: Codable, Equatable {
         let d = Config()
         paper = get(.paper, d.paper)
         grains = get(.grains, d.grains).mapValues { min(1, max(0, $0)) }
-        mute = unit(.mute, d.mute)
+        mutes = get(.mutes, d.mutes).mapValues { min(1, max(0, $0)) }
         lamp = get(.lamp, d.lamp)
         lampStrength = unit(.lampStrength, d.lampStrength)
         ruler = get(.ruler, d.ruler)

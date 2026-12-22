@@ -8,10 +8,10 @@ Native Swift, no dependencies, no account, no network, no permissions to grant.
 ## What it does
 
 - **Six papers**: Book, Washi, Laid, Cotton, Newsprint and E-ink. Each has its
-  own white, ink and texture. E-ink also removes all colour.
+  own white, ink and texture.
 - **Schedule**: eases in after the start time and out before the end time.
-- **Texture and mute colour**: two sliders. Texture strength is remembered for
-  each paper.
+- **Texture and mute colour**: two sliders, remembered for each paper. At 0%
+  mute, colours stay as strong as they were. E-ink starts at 100%.
 - **No warmth or dimming**: Night Shift and the brightness keys already do those
   well, so every paper is neutral and leaves them alone.
 - **Lamp**: the edges of the screen fall into shadow.
@@ -37,9 +37,11 @@ flat colour, so black text turns to mud. Deckle uses three separate parts:
 2. **Grain** (`Grain.swift`, `Overlay.swift`). A click-through window holds a
    static, seamless texture with as much light speckle as dark, so it adds tooth
    without tint.
-3. **Mute colour** (`Overlay.swift`). A saturation filter on what is behind that
-   window. macOS has no public API for this, so it uses the private classes
-   behind `NSVisualEffectView`. If they ever disappear, only this feature stops.
+3. **Colour** (`Overlay.swift`). A saturation filter on what is behind that
+   window. It adds back the colour that soft contrast and grain take away, then
+   drains as much as you ask. macOS has no public API for this, so it uses the
+   private classes behind `NSVisualEffectView`. If they ever disappear, colours
+   look slightly softer and the mute slider stops working.
 
 Screenshots never include the tone. The window asks to be left out of them too,
 but some capture tools ignore that and will show the grain.

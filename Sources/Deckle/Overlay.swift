@@ -5,12 +5,23 @@ import QuartzCore
 struct Surface: Equatable {
     var paper: Paper = .book
     var grain = 0.0
-    var mute = 0.0
+    /// 1 leaves colour alone, 0 is greyscale, above 1 adds colour back.
+    var saturation = 1.0
     var lamp = 0.0
     var ruler = 0.0
     var rulerHeight = 170.0
 
-    var isEmpty: Bool { grain < 0.001 && mute < 0.001 && lamp < 0.001 && ruler < 0.001 }
+    /// The grain is a thin mid-grey layer; this is how thick.
+    static func grainOpacity(_ grain: Double) -> Double { grain * 0.26 }
+
+    /// Soft contrast and grain both pull colour towards grey by a known amount.
+    /// This cancels that exactly, so only `mute` decides how colourful the
+    /// screen is.
+    static func saturation(mute: Double, tone: Tone, grain: Double) -> Double {
+        (1 - mute) / ((tone.sheet - tone.ink) * (1 - grainOpacity(grain)))
+    }
+
+    var isEmpty: Bool { grain < 0.001 && abs(saturation - 1) < 0.001 && lamp < 0.001 && ruler < 0.001 }
 }
 
 /// One click-through window per display, above everything including full-screen
@@ -104,7 +115,7 @@ final class PageView: NSView {
     private let lamp = CAGradientLayer()
     private let above = CAGradientLayer()
     private let below = CAGradientLayer()
-    private var mute: ColourMute?
+    private var colour: ColourFilter?
     private var paper: Paper?
     private var rulerHeight = 170.0
     private var rulerCentre: CGFloat?
@@ -158,7 +169,7 @@ final class PageView: NSView {
                 let image = Grain.tile(s.paper)
                 grain.sublayers?.forEach { $0.contents = image }
             }
-            grain.opacity = Float(s.grain * 0.26)
+            grain.opacity = Float(Surface.grainOpacity(s.grain))
             lamp.opacity = Float(s.lamp)
             above.opacity = Float(s.ruler)
             below.opacity = Float(s.ruler)
@@ -168,15 +179,15 @@ final class PageView: NSView {
             }
             // The filter makes the GPU re-read the screen, so it only exists
             // while it is doing something.
-            if s.mute > 0.001 {
-                if mute == nil, let made = ColourMute(frame: bounds) {
+            if abs(s.saturation - 1) > 0.001 {
+                if colour == nil, let made = ColourFilter(frame: bounds) {
                     layer?.insertSublayer(made.layer, at: 0)
-                    mute = made
+                    colour = made
                 }
-                mute?.set(s.mute)
+                colour?.set(s.saturation)
             } else {
-                mute?.layer.removeFromSuperlayer()
-                mute = nil
+                colour?.layer.removeFromSuperlayer()
+                colour = nil
             }
         }
     }
@@ -206,14 +217,14 @@ final class PageView: NSView {
     }
 }
 
-/// Drains colour from whatever is behind the window.
+/// Changes how colourful everything behind the window is.
 ///
 /// There is no public API for this, so it uses the same two Core Animation
 /// classes that `NSVisualEffectView` is built from. If a future macOS removes
 /// them, `init` returns nil and the rest of the app is unaffected.
-private final class ColourMute {
+private final class ColourFilter {
     let layer: CALayer
-    private let name = "mute"
+    private let name = "colour"
 
     init?(frame: CGRect) {
         let make = NSSelectorFromString("filterWithType:")
@@ -233,7 +244,7 @@ private final class ColourMute {
         layer.filters = [filter]
     }
 
-    func set(_ amount: Double) {
-        layer.setValue(1 - amount, forKeyPath: "filters.\(name).inputAmount")
+    func set(_ saturation: Double) {
+        layer.setValue(saturation, forKeyPath: "filters.\(name).inputAmount")
     }
 }

@@ -42,8 +42,8 @@ enum SmokeTest {
               Engine.strength(config, at: at(23, 10), calendar: calendar) == 0
               && Engine.strength(config, at: at(23, 15), calendar: calendar) == 1)
 
-        let partial = try? JSONDecoder().decode(Config.self, from: Data(#"{"mute": 9, "dim": 0.9, "warmth": 1, "deepen": true, "paper": "laid"}"#.utf8))
-        check("old or odd settings load", partial?.mute == 1 && partial?.paper == .laid)
+        let partial = try? JSONDecoder().decode(Config.self, from: Data(#"{"grains": {"laid": 9}, "mute": 0.3, "dim": 0.9, "warmth": 1, "deepen": true, "paper": "laid"}"#.utf8))
+        check("old or odd settings load", partial?.grain == 1 && partial?.mute == 0 && partial?.paper == .laid)
         let older = try? JSONDecoder().decode(
             Config.self, from: Data(#"{"schedule": {"start": 1260, "end": 9999}}"#.utf8))
         check("a partial schedule keeps what it has", older?.schedule.start == 1260 && older?.schedule.end == 420)
@@ -71,17 +71,27 @@ enum SmokeTest {
             CGGetDisplayTransferByTable(id, 1024, &r, &g, &b, &c)
             return b[max(0, Int(c) - 1)]
         }
-        let before = white(), tones = ToneEngine(), book = Paper.book.tone
-        tones.apply(book)
-        check("display takes the paper tone", abs(white() - Float(book.sheet) * before) < 0.02)
-        CGDisplayRestoreColorSyncSettings()
-        tones.repairIfNeeded()
-        check("tone comes back if dropped", abs(white() - Float(book.sheet) * before) < 0.02)
-        tones.restore()
-        check("display is put back", abs(white() - before) < 0.01)
+        // Another process's table cannot be reset from here, so a running Deckle
+        // would make these three meaningless.
+        if NSRunningApplication.runningApplications(withBundleIdentifier: "com.divijjain.deckle").isEmpty {
+            let before = white(), tones = ToneEngine(), book = Paper.book.tone
+            tones.apply(book)
+            check("display takes the paper tone", abs(white() - Float(book.sheet) * before) < 0.02)
+            CGDisplayRestoreColorSyncSettings()
+            tones.repairIfNeeded()
+            check("tone comes back if dropped", abs(white() - Float(book.sheet) * before) < 0.02)
+            tones.restore()
+            check("display is put back", abs(white() - before) < 0.01)
+        } else {
+            print("  SKIP  three display checks: quit Deckle to run them")
+        }
 
-        print(failures == 0 ? "All good." : "\(failures) failed.")
-        exit(failures == 0 ? 0 : 1)
+        Task {
+            for (name, ok) in await Snapshot.colourChecks() { check(name, ok) }
+            print(failures == 0 ? "All good." : "\(failures) failed.")
+            exit(failures == 0 ? 0 : 1)
+        }
+        return true
     }
 }
 
@@ -136,7 +146,8 @@ enum Snapshot {
             over.isOpaque = false; over.backgroundColor = .clear; over.hasShadow = false
             over.level = NSWindow.Level(NSWindow.Level.screenSaver.rawValue + 1)
             over.contentView = page
-            page.show(Surface(paper: paper, grain: Config.defaultGrain, mute: paper.isGreyscale ? 1 : 0.3,
+            page.show(Surface(paper: paper, grain: Config.defaultGrain, saturation: Surface.saturation(
+                                mute: paper.defaultMute, tone: paper.tone, grain: Config.defaultGrain),
                               lamp: paper == .laid ? 0.5 : 0, ruler: paper == .cotton ? 1 : 0, rulerHeight: 90))
             page.placeRuler(centre: 160)
             over.orderFrontRegardless()
@@ -148,6 +159,63 @@ enum Snapshot {
             save(shot.flatMap { toned($0, paper.tone) }, "page-\(paper.rawValue)")
             over.orderOut(nil)
         }
+    }
+
+    /// Puts real colours under a real overlay and measures what comes out.
+    static func colourChecks() async -> [(String, Bool)] {
+        guard let symbol = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "CGWindowListCreateImage") else {
+            return [("colour could be measured", false)]
+        }
+        let capture = unsafeBitCast(symbol, to: Capture.self)
+        let swatches: [Color] = [.init(red: 0.75, green: 0.35, blue: 0.3), .init(red: 0.35, green: 0.65, blue: 0.4),
+                                 .init(red: 0.3, green: 0.45, blue: 0.75), .init(red: 0.8, green: 0.65, blue: 0.35)]
+        let frame = CGRect(x: 100, y: 100, width: 400, height: 100)
+        let under = NSWindow(contentRect: frame, styleMask: .borderless, backing: .buffered, defer: false)
+        under.level = .screenSaver
+        under.contentView = NSHostingView(rootView: HStack(spacing: 0) { ForEach(0..<4) { swatches[$0] } })
+        under.orderFrontRegardless()
+        try? await Task.sleep(for: .seconds(0.5))
+        let top = (NSScreen.screens.first?.frame.height ?? 0) - frame.maxY
+
+        /// Average spread between the strongest and weakest channel.
+        func chroma(_ window: NSWindow, _ tone: Tone) -> Double? {
+            let rect = CGRect(x: frame.minX, y: top, width: frame.width, height: frame.height)
+            guard let shot = capture(rect, 4 | 8, UInt32(window.windowNumber), 0)?.takeRetainedValue(),
+                  let image = toned(shot, tone),
+                  let ctx = CGContext(data: nil, width: 4, height: 1, bitsPerComponent: 8, bytesPerRow: 16,
+                                      space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+            ctx.interpolationQuality = .high
+            ctx.draw(image, in: CGRect(x: 0, y: 0, width: 4, height: 1))
+            let p = ctx.data!.bindMemory(to: UInt8.self, capacity: 16)
+            return (0..<4).reduce(0.0) { sum, i in
+                let c = [p[i * 4], p[i * 4 + 1], p[i * 4 + 2]].map(Double.init)
+                return sum + c.max()! - c.min()!
+            } / 4
+        }
+
+        guard let plain = chroma(under, .neutral), plain > 20 else { return [("colour could be measured", false)] }
+        var results: [(String, Bool)] = []
+        for paper in Paper.allCases {
+            for mute in [0.0, 1.0] {
+                let page = PageView(size: frame.size, scale: NSScreen.main?.backingScaleFactor ?? 2)
+                let over = NSPanel(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel],
+                                   backing: .buffered, defer: false)
+                over.isOpaque = false; over.backgroundColor = .clear; over.hasShadow = false
+                over.level = NSWindow.Level(NSWindow.Level.screenSaver.rawValue + 1)
+                over.contentView = page
+                page.show(Surface(paper: paper, grain: Config.defaultGrain,
+                                  saturation: Surface.saturation(mute: mute, tone: paper.tone, grain: Config.defaultGrain)))
+                over.orderFrontRegardless()
+                try? await Task.sleep(for: .seconds(0.4))
+                let kept = (chroma(over, paper.tone) ?? -1) / plain
+                over.orderOut(nil)
+                let shown = Int((kept * 100).rounded())
+                results.append(("\(paper.title): mute \(Int(mute * 100))% keeps \(shown)% of colour",
+                                abs(kept - (1 - mute)) < 0.06))
+            }
+        }
+        return results
     }
 
     private static func toned(_ image: CGImage, _ tone: Tone) -> CGImage? {
