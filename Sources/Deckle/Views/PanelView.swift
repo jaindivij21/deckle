@@ -1,9 +1,5 @@
 import SwiftUI
 
-extension Color {
-    init(_ c: RGB) { self.init(.sRGB, red: c.r, green: c.g, blue: c.b) }
-}
-
 enum Fmt {
     static func clock(_ date: Date) -> String { date.formatted(date: .omitted, time: .shortened) }
 
@@ -38,7 +34,7 @@ struct PanelView: View {
     /// The settings that change how the page looks.
     private var look: [Double] {
         let c = store.config
-        return [Double(Paper.allCases.firstIndex(of: c.paper) ?? 0), c.grain, c.warmth, c.mute,
+        return [Double(Paper.allCases.firstIndex(of: c.paper) ?? 0), c.grain, c.mute,
                 c.lamp ? 1 : 0]
     }
 
@@ -78,7 +74,7 @@ struct PanelView: View {
     private var papers: some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
             ForEach(Paper.allCases) { paper in
-                PaperSwatch(paper: paper, warmth: store.config.warmth, selected: store.config.paper == paper) {
+                PaperSwatch(paper: paper, selected: store.config.paper == paper) {
                     store.config.paper = paper
                 }
             }
@@ -90,7 +86,6 @@ struct PanelView: View {
     private var sliders: some View {
         VStack(spacing: 10) {
             LevelRow(title: "Texture", symbol: "circle.dotted", value: $store.config.grain)
-            LevelRow(title: "Warmth", symbol: "flame", value: $store.config.warmth)
             LevelRow(title: "Mute colour", symbol: "drop.halffull",
                      value: store.config.paper.isGreyscale ? .constant(1) : $store.config.mute)
                 .disabled(store.config.paper.isGreyscale)
@@ -161,22 +156,18 @@ struct NightBar: View {
 /// A real piece of the paper, printed with its own ink.
 struct PaperSwatch: View {
     var paper: Paper
-    var warmth: Double
     var selected: Bool
     var action: () -> Void
     @State private var tile: CGImage?
 
-    /// Shown at the current warmth, so the swatch matches the screen.
-    private var tone: Tone { Tone(paper: paper, warmth: warmth) }
-
     var body: some View {
         Button(action: action) {
             VStack(spacing: 5) {
-                Color(tone.sheet)
+                Color(white: paper.sheet)
                     .overlay {
                         Text("Aa")
                             .font(.system(size: 21, weight: .medium, design: .serif))
-                            .foregroundStyle(Color(tone.ink))
+                            .foregroundStyle(Color(white: paper.ink))
                     }
                     // An overlay, because the tile is far bigger than the swatch
                     // and must not take part in layout.

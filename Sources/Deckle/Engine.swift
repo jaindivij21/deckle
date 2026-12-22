@@ -172,10 +172,8 @@ final class Engine: ObservableObject {
         if let until = previewUntil, date < until { strength = 1 }
         if blocker != nil { strength = 0 }
 
-        let depth = on ? config.schedule.depth(at: date) : 0
         var next = Frame()
-        next.tone = Tone.neutral.mixed(
-            Tone(paper: config.paper, warmth: config.warmth(atDepth: depth)), strength)
+        next.tone = Tone.neutral.mixed(config.paper.tone, strength)
         next.surface = Surface(
             paper: config.paper,
             grain: config.grain * strength,

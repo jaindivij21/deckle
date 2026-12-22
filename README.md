@@ -8,14 +8,12 @@ Native Swift, no dependencies, no account, no network, no permissions to grant.
 ## What it does
 
 - **Six papers**: Book, Washi, Laid, Cotton, Newsprint and E-ink. Each has its
-  own sheet colour, ink colour and texture. E-ink also removes all colour.
-- **Schedule**: eases in after the start time and out before the end time. It
-  can get slightly warmer over the first three hours.
-- **Texture, warmth, mute colour**: three sliders. At 0% warmth every paper is
-  neutral, so Night Shift alone sets the tint. Texture strength is remembered
-  for each paper.
-- **No dimming slider**: the brightness keys lower the backlight, which keeps
-  the contrast that a software dimmer would lose.
+  own white, ink and texture. E-ink also removes all colour.
+- **Schedule**: eases in after the start time and out before the end time.
+- **Texture and mute colour**: two sliders. Texture strength is remembered for
+  each paper.
+- **No warmth or dimming**: Night Shift and the brightness keys already do those
+  well, so every paper is neutral and leaves them alone.
 - **Lamp**: the edges of the screen fall into shadow.
 - **Ruler**: only the lines around the pointer stay lit. Works by day too.
 - **15 min off**, and **pause in chosen apps**, for when colour has to be right.
@@ -33,8 +31,8 @@ over again.
 Most paper apps lay a translucent sheet over the screen. That can only add one
 flat colour, so black text turns to mud. Deckle uses three separate parts:
 
-1. **Tone** (`Tone.swift`). White becomes the sheet colour and black becomes the
-   ink colour in the display's own transfer table. It costs no GPU time, covers
+1. **Tone** (`Tone.swift`). White becomes paper and black becomes soft ink
+   in the display's own transfer table. It costs no GPU time, covers
    full-screen apps, and macOS undoes it if Deckle quits or crashes.
 2. **Grain** (`Grain.swift`, `Overlay.swift`). A click-through window holds a
    static, seamless texture with as much light speckle as dark, so it adds tooth

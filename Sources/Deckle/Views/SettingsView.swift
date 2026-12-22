@@ -19,10 +19,15 @@ struct SettingsView: View {
                         Text("Straight away").tag(0)
                         ForEach([5, 10, 20, 30, 60], id: \.self) { Text("Over \($0) minutes").tag($0) }
                     }
-                    Toggle(isOn: $store.config.deepen) {
-                        Text("Deepen through the night")
-                        Text("Raises your warmth by up to half over the first three hours.")
+                }
+                LabeledContent {
+                    Button("Night Shift settings…") {
+                        NSWorkspace.shared.open(
+                            URL(string: "x-apple.systempreferences:com.apple.Displays-Settings.extension")!)
                     }
+                } label: {
+                    Text("Warmth")
+                    Text("Night Shift handles this.")
                 }
             }
 

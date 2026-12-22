@@ -51,11 +51,6 @@ struct NightSchedule: Codable, Equatable {
         return min(1, gone / ramp, (length - gone) / ramp)
     }
 
-    /// 0 when the night starts, 1 three hours in.
-    func depth(at date: Date, calendar: Calendar = .current) -> Double {
-        min(1, (elapsed(at: date, calendar) ?? 0) / 180)
-    }
-
     /// How far through the night, 0...1, or nil by day.
     func progress(at date: Date, calendar: Calendar = .current) -> Double? {
         elapsed(at: date, calendar).map { $0 / length }

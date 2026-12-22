@@ -28,8 +28,6 @@ enum SmokeTest {
         check("full after midnight", level(0, 0) == 1 && level(3, 30) == 1)
         check("easing out at 6:55am", abs(level(6, 55) - 0.5) < 1e-9)
         check("off at 7am and midday", level(7, 0) == 0 && level(12, 0) == 0)
-        check("depth grows to 1am", night.depth(at: at(22, 0), calendar: calendar) == 0
-              && night.depth(at: at(1, 0), calendar: calendar) == 1)
         check("next end crosses midnight",
               night.next(minute: night.end, after: at(23, 0), calendar: calendar).timeIntervalSince(at(23, 0)) == 8 * 3600)
         var day = NightSchedule(); day.start = 9 * 60; day.end = 17 * 60; day.fade = 0
@@ -44,8 +42,8 @@ enum SmokeTest {
               Engine.strength(config, at: at(23, 10), calendar: calendar) == 0
               && Engine.strength(config, at: at(23, 15), calendar: calendar) == 1)
 
-        let partial = try? JSONDecoder().decode(Config.self, from: Data(#"{"mute": 9, "dim": 0.9, "paper": "laid"}"#.utf8))
-        check("old or odd settings load", partial?.mute == 1 && partial?.paper == .laid && partial?.warmth == Config().warmth)
+        let partial = try? JSONDecoder().decode(Config.self, from: Data(#"{"mute": 9, "dim": 0.9, "warmth": 1, "deepen": true, "paper": "laid"}"#.utf8))
+        check("old or odd settings load", partial?.mute == 1 && partial?.paper == .laid)
         let older = try? JSONDecoder().decode(
             Config.self, from: Data(#"{"schedule": {"start": 1260, "end": 9999}}"#.utf8))
         check("a partial schedule keeps what it has", older?.schedule.start == 1260 && older?.schedule.end == 420)
@@ -60,15 +58,8 @@ enum SmokeTest {
         let trip = try? JSONDecoder().decode(Config.self, from: JSONEncoder().encode(config))
         check("settings round trip", trip == config)
 
-        var cold = Config(); cold.warmth = 0
-        check("warmth at 0 stays at 0 all night", cold.warmth(atDepth: 1) == 0)
         for paper in Paper.allCases {
-            let plain = Tone(paper: paper, warmth: 0)
-            check("\(paper.title): no tint at 0% warmth",
-                  plain.sheet.r == plain.sheet.b && plain.sheet.r == plain.sheet.g && plain.ink.r == plain.ink.b)
-            let darkest = Tone(paper: paper, warmth: 1)
-            check("\(paper.title): readable at the extremes",
-                  darkest.sheet.r > 0.2 && darkest.sheet.r > darkest.ink.r * 3)
+            check("\(paper.title): keeps readable contrast", paper.sheet > 0.8 && paper.ink < 0.2)
             let f = Grain.field(paper), n = Grain.size
             func step(_ a: Int, _ b: Int) -> Float { (0..<n).reduce(0) { $0 + abs(f[$1 * n + a] - f[$1 * n + b]) } }
             check("\(paper.title): tile has no seam", step(n - 1, 0) < step(500, 501) * 1.6 + 60)
@@ -80,12 +71,12 @@ enum SmokeTest {
             CGGetDisplayTransferByTable(id, 1024, &r, &g, &b, &c)
             return b[max(0, Int(c) - 1)]
         }
-        let before = white(), tones = ToneEngine(), book = Tone(paper: .book, warmth: 0.2)
+        let before = white(), tones = ToneEngine(), book = Paper.book.tone
         tones.apply(book)
-        check("display takes the paper tone", abs(white() - Float(book.sheet.b) * before) < 0.02)
+        check("display takes the paper tone", abs(white() - Float(book.sheet) * before) < 0.02)
         CGDisplayRestoreColorSyncSettings()
         tones.repairIfNeeded()
-        check("tone comes back if dropped", abs(white() - Float(book.sheet.b) * before) < 0.02)
+        check("tone comes back if dropped", abs(white() - Float(book.sheet) * before) < 0.02)
         tones.restore()
         check("display is put back", abs(white() - before) < 0.01)
 
@@ -138,7 +129,7 @@ enum Snapshot {
         under.level = .screenSaver
         under.contentView = NSHostingView(rootView: SamplePage())
         under.orderFrontRegardless()
-        for (paper, warmth) in Paper.allCases.map({ ($0, Config().warmth) }) + [(.book, 0), (.book, 0.5), (.book, 1)] {
+        for paper in Paper.allCases {
             let page = PageView(size: size, scale: scale)
             let over = NSPanel(contentRect: under.frame, styleMask: [.borderless, .nonactivatingPanel],
                                backing: .buffered, defer: false)
@@ -154,8 +145,7 @@ enum Snapshot {
             let rect = CGRect(origin: CGPoint(x: origin.x, y: top), size: size)
             // Only our two windows: the overlay, and what is below it inside `rect`.
             let shot = capture(rect, 4 | 8, UInt32(over.windowNumber), 0)?.takeRetainedValue()
-            save(shot.flatMap { toned($0, Tone(paper: paper, warmth: warmth)) },
-                 "page-\(paper.rawValue)-\(Int(warmth * 100))")
+            save(shot.flatMap { toned($0, paper.tone) }, "page-\(paper.rawValue)")
             over.orderOut(nil)
         }
     }
@@ -167,11 +157,8 @@ enum Snapshot {
                                   bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
         ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
         let p = ctx.data!.bindMemory(to: UInt8.self, capacity: w * h * 4)
-        let lo = [tone.ink.r, tone.ink.g, tone.ink.b], hi = [tone.sheet.r, tone.sheet.g, tone.sheet.b]
-        for i in 0..<(w * h) {
-            for c in 0..<3 {
-                p[i * 4 + c] = UInt8(255 * (lo[c] + (hi[c] - lo[c]) * Double(p[i * 4 + c]) / 255))
-            }
+        for i in 0..<(w * h * 4) where i % 4 != 3 {
+            p[i] = UInt8(255 * (tone.ink + (tone.sheet - tone.ink) * Double(p[i]) / 255))
         }
         return ctx.makeImage()
     }
