@@ -49,6 +49,8 @@ but some capture tools ignore that and will show the grain.
 Requires macOS 26 or later and the Xcode command line tools.
 
 ```sh
+git clone https://github.com/jaindivij21/deckle.git
+cd deckle
 ./build.sh
 open -a Deckle
 ```
