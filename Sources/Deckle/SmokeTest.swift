@@ -86,6 +86,21 @@ enum SmokeTest {
             print("  SKIP  three display checks: quit Deckle to run them")
         }
 
+        if let keys = KeyLight() {
+            let before = keys.current
+            keys.turnOff()
+            Thread.sleep(forTimeInterval: 0.6)
+            check("keyboard light goes off", keys.current == KeyLight.Saved(level: 0, auto: false))
+            keys.restore(before)
+            Thread.sleep(forTimeInterval: 0.6)
+            let after = keys.current
+            print("        keys before \(before), after \(after)")
+            check("keyboard light comes back", after.auto == before.auto
+                  && (before.level == 0 || abs(after.level - before.level) < 0.05))
+        } else {
+            print("  SKIP  keyboard light: none on this Mac")
+        }
+
         Task {
             for (name, ok) in await Snapshot.colourChecks() { check(name, ok) }
             print(failures == 0 ? "All good." : "\(failures) failed.")

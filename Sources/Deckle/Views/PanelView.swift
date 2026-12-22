@@ -99,6 +99,10 @@ struct PanelView: View {
             ToolButton(title: "Ruler", symbol: "text.line.first.and.arrowtriangle.forward",
                        active: store.config.ruler,
                        help: "Light only the lines around the pointer (⌃⌥R)") { store.config.ruler.toggle() }
+            if engine.hasKeyLight {
+                ToolButton(title: "Keys dark", symbol: "keyboard", active: store.config.keyLight != nil,
+                           help: "Turn the keyboard light off (⌃⌥K)") { engine.toggleKeyLight() }
+            }
             ToolButton(title: "15 min off", symbol: "zzz", active: engine.snoozedUntil != nil,
                        help: "See true colours for 15 minutes") {
                 engine.snoozedUntil == nil ? engine.snooze(minutes: 15) : engine.setOn(true)

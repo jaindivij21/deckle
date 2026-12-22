@@ -30,6 +30,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             switch action {
             case .toggle:   engine.toggle()
             case .ruler:    store.config.ruler.toggle()
+            case .keyLight: engine.toggleKeyLight()
             }
         }
     }

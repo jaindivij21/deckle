@@ -6,24 +6,27 @@ import Foundation
 @MainActor
 final class HotKeys {
     enum Action: UInt32, CaseIterable {
-        case toggle = 1, ruler
+        case toggle = 1, ruler, keyLight
 
         var key: Int {
             switch self {
             case .toggle:   return kVK_ANSI_P
             case .ruler:    return kVK_ANSI_R
+            case .keyLight: return kVK_ANSI_K
             }
         }
         var label: String {
             switch self {
             case .toggle:   return "⌃⌥P"
             case .ruler:    return "⌃⌥R"
+            case .keyLight: return "⌃⌥K"
             }
         }
         var title: String {
             switch self {
             case .toggle:   return "Paper on or off"
             case .ruler:    return "Reading ruler"
+            case .keyLight: return "Keyboard light on or off"
             }
         }
     }

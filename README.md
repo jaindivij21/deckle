@@ -16,12 +16,15 @@ Native Swift, no dependencies, no account, no network, no permissions to grant.
   well, so every paper is neutral and leaves them alone.
 - **Lamp**: the edges of the screen fall into shadow.
 - **Ruler**: only the lines around the pointer stay lit. Works by day too.
+- **Keys dark**: turns the keyboard backlight off until you turn it back on. Works
+  by day too, and goes back to the level it was.
 - **15 min off**, and **pause in chosen apps**, for when colour has to be right.
 
 | Shortcut | Does |
 | --- | --- |
 | ⌃⌥P | Paper on or off |
 | ⌃⌥R | Reading ruler |
+| ⌃⌥K | Keyboard light on or off |
 
 A manual on or off lasts until the end of the night, then the schedule takes
 over again.

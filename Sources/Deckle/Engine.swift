@@ -12,6 +12,7 @@ final class Engine: ObservableObject {
     let store: Store
     private let tones = ToneEngine()
     private let overlay = OverlayController()
+    private let keyLight = KeyLight()
 
     private struct Frame: Equatable {
         var tone = Tone.neutral
@@ -33,6 +34,7 @@ final class Engine: ObservableObject {
 
     func start() {
         frontApp = NSWorkspace.shared.frontmostApplication
+        if store.config.keyLight != nil { keyLight?.turnOff() }
         // Draw the texture off the main thread before it is needed.
         let paper = store.config.paper
         DispatchQueue.global(qos: .userInitiated).async {
@@ -79,6 +81,8 @@ final class Engine: ObservableObject {
         easeTimer?.invalidate()
         tick?.invalidate()
         tones.restore()
+        // The setting stays, so the next launch turns the keys off again.
+        if let saved = store.config.keyLight { keyLight?.restore(saved) }
         store.flush()
     }
 
@@ -107,6 +111,19 @@ final class Engine: ObservableObject {
         refresh(over: 0.6)
     }
 
+    var hasKeyLight: Bool { keyLight != nil }
+
+    func toggleKeyLight() {
+        guard let keyLight else { return }
+        if let saved = store.config.keyLight {
+            keyLight.restore(saved)
+            store.config.keyLight = nil
+        } else {
+            store.config.keyLight = keyLight.current
+            keyLight.turnOff()
+        }
+    }
+
     func preview() {
         guard !isOn else { return }
         previewUntil = Date().addingTimeInterval(4)
@@ -125,10 +142,16 @@ final class Engine: ObservableObject {
 
     private func beat() {
         refresh(over: 3)
+        // Lit again while we had it off: you turned it up yourself, so let go.
+        if let saved = store.config.keyLight, let level = keyLight?.level, level > 0 {
+            keyLight?.restore(KeyLight.Saved(level: level, auto: saved.auto))
+            store.config.keyLight = nil
+        }
         tones.repairIfNeeded()
     }
 
     private func woke() {
+        if store.config.keyLight != nil { keyLight?.turnOff() }
         refresh(over: 0.5)
         // The display pipeline settles over a few seconds after waking.
         for delay in [0.3, 1.5, 4] {

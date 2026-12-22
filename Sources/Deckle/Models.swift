@@ -84,6 +84,8 @@ struct Config: Codable, Equatable {
     var schedule = NightSchedule()
     var pausedApps: [String] = []
     var override: Override?
+    /// Set while the keyboard light is off: how to put it back.
+    var keyLight: KeyLight.Saved?
 
     static let defaultGrain = 0.4
 
@@ -116,6 +118,7 @@ struct Config: Codable, Equatable {
         rulerHeight = min(500, max(80, get(.rulerHeight, d.rulerHeight)))
         schedule = get(.schedule, d.schedule)
         pausedApps = get(.pausedApps, d.pausedApps)
+        keyLight = try? c.decodeIfPresent(KeyLight.Saved.self, forKey: .keyLight)
         override = try? c.decodeIfPresent(Override.self, forKey: .override)
     }
 }
