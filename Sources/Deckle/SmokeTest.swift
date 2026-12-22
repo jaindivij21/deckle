@@ -86,7 +86,19 @@ enum SmokeTest {
             print("  SKIP  three display checks: quit Deckle to run them")
         }
 
-        if let keys = KeyLight() {
+        let paper = KeyLight.Saved(level: 0.3, auto: true, byPaper: true)
+        let hand = KeyLight.Saved(level: 0.3, auto: true, byPaper: false)
+        check("keys go dark when the paper starts", KeyLight.step(wanted: true, before: false, saved: nil) == .turnOff)
+        check("keys lit by hand at night stay lit", KeyLight.step(wanted: true, before: true, saved: nil) == nil)
+        check("keys come back when the paper ends", KeyLight.step(wanted: false, before: true, saved: paper) == .restore)
+        check("keys come back if the night ended while closed", KeyLight.step(wanted: false, before: nil, saved: paper) == .restore)
+        check("keys darkened by hand stay dark", KeyLight.step(wanted: false, before: true, saved: hand) == nil)
+        let old = try? JSONDecoder().decode(KeyLight.Saved.self, from: Data(#"{"level": 0.2, "auto": true}"#.utf8))
+        check("older keyboard setting loads", old?.level == 0.2)
+        if let keys = KeyLight(), keys.level == 0 {
+            // Restoring from dark would change the setting Deckle is holding.
+            print("  SKIP  keyboard light: already off")
+        } else if let keys = KeyLight() {
             let before = keys.current
             keys.turnOff()
             Thread.sleep(forTimeInterval: 0.6)
@@ -136,7 +148,7 @@ enum Snapshot {
 
         let store = Store(url: nil), engine = Engine(store: store)
         for (name, view) in [("panel", AnyView(PanelView(store: store, engine: engine) {})),
-                             ("settings", AnyView(SettingsView(store: store, unavailable: []).frame(width: 500, height: 900)))] {
+                             ("settings", AnyView(SettingsView(store: store, hasKeyLight: true, unavailable: []).frame(width: 500, height: 900)))] {
             let host = NSHostingView(rootView: view.background(.background))
             let window = NSWindow(contentRect: CGRect(origin: CGPoint(x: 80, y: 60), size: host.fittingSize),
                                   styleMask: .borderless, backing: .buffered, defer: false)

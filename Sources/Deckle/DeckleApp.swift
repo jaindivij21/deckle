@@ -57,7 +57,8 @@ struct DeckleApp: App {
         .menuBarExtraStyle(.window)
 
         Window("Deckle Settings", id: "settings") {
-            SettingsView(store: delegate.store, unavailable: delegate.hotKeys?.unavailable ?? [])
+            SettingsView(store: delegate.store, hasKeyLight: delegate.engine.hasKeyLight,
+                         unavailable: delegate.hotKeys?.unavailable ?? [])
         }
         .defaultSize(width: 500, height: 680)
         .windowResizability(.contentMinSize)

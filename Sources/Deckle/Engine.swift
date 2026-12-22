@@ -13,6 +13,7 @@ final class Engine: ObservableObject {
     private let tones = ToneEngine()
     private let overlay = OverlayController()
     private let keyLight = KeyLight()
+    private var keysWereWanted: Bool?
 
     private struct Frame: Equatable {
         var tone = Tone.neutral
@@ -114,13 +115,32 @@ final class Engine: ObservableObject {
     var hasKeyLight: Bool { keyLight != nil }
 
     func toggleKeyLight() {
+        store.config.keyLight == nil ? darkenKeys(byPaper: false) : lightKeys()
+    }
+
+    private func darkenKeys(byPaper: Bool) {
         guard let keyLight else { return }
-        if let saved = store.config.keyLight {
-            keyLight.restore(saved)
-            store.config.keyLight = nil
-        } else {
-            store.config.keyLight = keyLight.current
-            keyLight.turnOff()
+        var saved = keyLight.current
+        saved.byPaper = byPaper
+        store.config.keyLight = saved
+        keyLight.turnOff()
+    }
+
+    private func lightKeys() {
+        guard let saved = store.config.keyLight else { return }
+        keyLight?.restore(saved)
+        store.config.keyLight = nil
+    }
+
+    private func followPaper() {
+        // A snooze is for seeing true colours, not for lighting the room.
+        let wanted = store.config.keysFollowPaper && (isOn || snoozedUntil != nil)
+        let step = KeyLight.step(wanted: wanted, before: keysWereWanted, saved: store.config.keyLight)
+        keysWereWanted = wanted
+        switch step {
+        case .turnOff: darkenKeys(byPaper: true)
+        case .restore: lightKeys()
+        case nil: break
         }
     }
 
@@ -151,8 +171,9 @@ final class Engine: ObservableObject {
     }
 
     private func woke() {
-        if store.config.keyLight != nil { keyLight?.turnOff() }
+        // First, so that waking after the night has ended lights the keys.
         refresh(over: 0.5)
+        if store.config.keyLight != nil { keyLight?.turnOff() }
         // The display pipeline settles over a few seconds after waking.
         for delay in [0.3, 1.5, 4] {
             DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
@@ -184,6 +205,7 @@ final class Engine: ObservableObject {
         let manual = config.override.flatMap { $0.applies(at: date) ? $0.on : nil }
         let on = manual ?? config.schedule.contains(date)
         if on != isOn { isOn = on }
+        followPaper()
 
         var blocker: String?
         if let id = frontApp?.bundleIdentifier, config.pausedApps.contains(id) {

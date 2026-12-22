@@ -4,6 +4,7 @@ import UniformTypeIdentifiers
 
 struct SettingsView: View {
     @ObservedObject var store: Store
+    var hasKeyLight: Bool
     var unavailable: [HotKeys.Action]
     @State private var opensAtLogin = SMAppService.mainApp.status == .enabled
     @State private var loginError: String?
@@ -18,6 +19,12 @@ struct SettingsView: View {
                     Picker("Fade in and out", selection: $store.config.schedule.fade) {
                         Text("Straight away").tag(0)
                         ForEach([5, 10, 20, 30, 60], id: \.self) { Text("Over \($0) minutes").tag($0) }
+                    }
+                }
+                if hasKeyLight {
+                    Toggle(isOn: $store.config.keysFollowPaper) {
+                        Text("Keyboard light off with the paper")
+                        Text("It comes back when the paper ends.")
                     }
                 }
                 LabeledContent {

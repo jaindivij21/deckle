@@ -11,6 +11,20 @@ final class KeyLight {
     struct Saved: Codable, Equatable {
         var level: Float
         var auto: Bool
+        /// True when the paper turned the light off, not you. Optional so that
+        /// settings saved before this existed still load.
+        var byPaper: Bool?
+    }
+
+    enum Step { case turnOff, restore }
+
+    /// What to do when the paper starts or stops wanting dark keys. It acts only
+    /// on the change, so lighting the keys by hand at night sticks, and keys
+    /// you turned off yourself stay off in the morning.
+    static func step(wanted: Bool, before: Bool?, saved: Saved?) -> Step? {
+        guard wanted != before else { return nil }
+        if wanted { return saved == nil ? .turnOff : nil }
+        return saved?.byPaper == true ? .restore : nil
     }
 
     private typealias GetLevel = @convention(c) (NSObject, Selector, UInt64) -> Float
